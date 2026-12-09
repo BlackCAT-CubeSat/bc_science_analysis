@@ -1,5 +1,6 @@
 """Functions used by multiple files in bc_science_analysis."""
 
+from datetime import datetime
 from os import PathLike
 from pathlib import Path
 from typing import Optional
@@ -9,10 +10,15 @@ from astropy.wcs import WCS
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 import matplotlib.pyplot as plt
-from datetime import datetime
+import numpy as np
 
 
 from science_analysis.bc_image_analyzer import BCImageAnalysis
+
+
+# TODO:
+# - Change from e.g. .evt.gz -> evt.fits.gz
+# - Change from e.g. .att.gz -> att.fits.gz
 
 
 def extract_paths(l1_dir: PathLike | str, obsid: str) -> tuple[Path, Path, Path]:
