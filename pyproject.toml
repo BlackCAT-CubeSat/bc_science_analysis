@@ -18,7 +18,7 @@ classifiers = [
 
 dependencies = [
     "astropy",
-    "bc_caldb @ git+ssh://git@github.com/TimothyRE99/bc_caldb.git",
+    "bc_caldb @ git+ssh://git@github.com/BlackCAT-CubeSat/bc_caldb.git",
     "numpy",
     "photutils",
     "polars",
@@ -27,12 +27,6 @@ dependencies = [
     "seaborn",
     "xraydb",
     "soxs",
-]
-
-[project.optional-dependencies]
-sources = [
-    "keyring",
-    "mission_planner @ git+ssh://git@github.com/TimothyRE99/mission_planner.git",
 ]
 
 [project.scripts]
