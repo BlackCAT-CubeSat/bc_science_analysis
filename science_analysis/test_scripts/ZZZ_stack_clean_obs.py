@@ -406,7 +406,7 @@ reproject_kwargs = {
     "combine_function": "sum",
     "intermediate_memmap": True,
     "progress_bar": tqdm,
-    # "parallel": True,
+    "parallel": True,
 }
 print()
 
