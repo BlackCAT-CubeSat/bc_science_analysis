@@ -236,8 +236,12 @@ class BCInstrument:
             - detys: Numpy array of DETY values.
         """
         detx_low, dety_low = self.mask_envelope[0]
-        cellxs = ((detxs - detx_low) * (1 / self.mask_cell_size_array[0])).astype(np.float64)
-        cellys = ((detys - dety_low) * (1 / self.mask_cell_size_array[1])).astype(np.float64)
+        cellxs = ((detxs - detx_low) * (1 / self.mask_cell_size_array[0])).astype(
+            np.float64
+        )
+        cellys = ((detys - dety_low) * (1 / self.mask_cell_size_array[1])).astype(
+            np.float64
+        )
         return cellxs, cellys
 
     def detxy_to_pixxy(

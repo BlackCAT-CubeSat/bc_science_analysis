@@ -307,15 +307,15 @@ class BCImageAnalysis:
 
         Returns:
             - image_hdu: Generated image header and data.
-            - q_i_hdu: Generated image q_i header and data. Image 
-            divided by estimated background count rate. Used for making 
+            - q_i_hdu: Generated image q_i header and data. Image
+            divided by estimated background count rate. Used for making
             flux maps.
-            - r_i_hdu: Generated image r_i header and data. Image 
-            coding exposure multiplied by live time and divided by 
+            - r_i_hdu: Generated image r_i header and data. Image
+            coding exposure multiplied by live time and divided by
             estimated background count rate. Used for making flux maps.
-            - peaks: Array of peaks found within the image. Contain xy, 
-            radec, counts, local and global RMS, and local and global 
-            significance for each peak. 
+            - peaks: Array of peaks found within the image. Contain xy,
+            radec, counts, local and global RMS, and local and global
+            significance for each peak.
         """
         counts, header = self._counts_header_from_args(
             counts=counts, header=header, fitsdata=fitsdata
@@ -388,9 +388,9 @@ class BCImageAnalysis:
             - neighborhood_psf: Sidelength of neighborhood in mask cells
 
         Returns:
-            - peaks: Array of peaks found within the image. Contain xy, 
-            radec, counts, local and global RMS, and local and global 
-            significance for each peak. 
+            - peaks: Array of peaks found within the image. Contain xy,
+            radec, counts, local and global RMS, and local and global
+            significance for each peak.
         """
 
         with warnings.catch_warnings():
@@ -447,7 +447,7 @@ class BCImageAnalysis:
             - neighborhood_psf: Sidelength of neighborhood in mask cells
 
         Returns:
-            - local_rms: Returns map of the RMS of all pixels within 
+            - local_rms: Returns map of the RMS of all pixels within
             the neighborhood box of each image pixel.
         """
         neighborhood_psf = (
@@ -561,7 +561,7 @@ class BCImageAnalysis:
         coordinates.
 
         Args:
-            - image_xy: Image coordinates to weight events in the 
+            - image_xy: Image coordinates to weight events in the
             direction of.
             - counts: (Optional) Structured array containing data for
             each event. Mututally exclusive with fitsdata.
@@ -572,10 +572,10 @@ class BCImageAnalysis:
             exclusive with counts.
 
         Returns:
-            - weights_array: Array containing event weights. 1 for open 
+            - weights_array: Array containing event weights. 1 for open
             cell, -1 for closed cell or ribs or uncoded.
-            - flags_array: Array containing flags for exact mask 
-            location quality of raytraced event. 0 is a cell (open or 
+            - flags_array: Array containing flags for exact mask
+            location quality of raytraced event. 0 is a cell (open or
             closed), 1 is uncoded, 2 is the ribs.
         """
         counts, header = self._counts_header_from_args(counts, header, fitsdata)
@@ -584,8 +584,14 @@ class BCImageAnalysis:
         # TODO: Make the below comment based on CalDB?
         # Order of subtraction based on the layout of axes relative to
         # each other.
-        sky_offsets_pix = (image_xy - (self.imager.image_minshape[::-1] - 1) / 2) * np.array([1, -1], dtype=np.int8)
-        mask_offsets_m = sky_offsets_pix * self.imager.sky_pixel_size_rad * self.imager.instrument.teldef.focallen
+        sky_offsets_pix = (
+            image_xy - (self.imager.image_minshape[::-1] - 1) / 2
+        ) * np.array([1, -1], dtype=np.int8)
+        mask_offsets_m = (
+            sky_offsets_pix
+            * self.imager.sky_pixel_size_rad
+            * self.imager.instrument.teldef.focallen
+        )
 
         # (0, 0) is lower left corner of the mask in (DETX, DETY)
         # coordinate system.
