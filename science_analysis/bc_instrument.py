@@ -85,12 +85,20 @@ class BCInstrument:
         return self._teldef
 
     @cached_property
+    def detector_area(self) -> float:
+        """Total area of all pixels on a given detector."""
+        detector_area = (self.teldef.raw_xscl * self.teldef.raw_xsiz) * (
+            self.teldef.raw_yscl * self.teldef.raw_ysiz
+        )
+        return detector_area
+
+    @cached_property
     def detector_boxes(self) -> npt.NDArray[np.float64]:
         """[[detx_min, dety_min], [detx_max, dety_max]] bounding boxes
         for each of the four detectors.
         """
-        detcorners_rawxs = np.array([0, 0, 1650, 1650], dtype=np.float64)
-        detcorners_rawys = np.array([0, 1650, 0, 1650], dtype=np.float64)
+        detcorners_rawxs = np.array([0, 0, 1649, 1649], dtype=np.float64)
+        detcorners_rawys = np.array([0, 1649, 0, 1649], dtype=np.float64)
         detector_boxes = []
         for det_id in self._teldef.det_ids:
             detcorners_detids = np.full(
@@ -118,14 +126,35 @@ class BCInstrument:
         return np.array(detector_boxes, dtype=np.float64)
 
     @cached_property
+    def fpa_area(self) -> float:
+        """Total area of all pixels across the focal plane."""
+        num_dets = len(self.teldef.det_ids)
+        return num_dets * self.detector_area
+
+    @cached_property
     def fpa_envelope(self) -> npt.NDArray[np.float64]:
         """[[detx_min, dety_min], [detx_max, dety_max]] bounding box
-        for full focal plane array.
+        for full focal plane array. Balanced such that optical axis is
+        at the center of the drawn rectangle.
+
+        (e.g. detx_min = -detx_max, dety_min = -dety_max).
         """
+        extreme_x = np.max(
+            (
+                np.abs(self._teldef.detx_min),
+                np.abs(self._teldef.detx_max),
+            )
+        )
+        extreme_y = np.max(
+            (
+                np.abs(self._teldef.dety_min),
+                np.abs(self._teldef.dety_max),
+            )
+        )
         fpa_envelope = np.array(
             [
-                [self._teldef.detx_min, self._teldef.dety_min],
-                [self._teldef.detx_max, self._teldef.dety_max],
+                [-extreme_x, -extreme_y],
+                [extreme_x, extreme_y],
             ],
             dtype=np.float64,
         )
@@ -192,11 +221,54 @@ class BCInstrument:
             self._teldef.raw_xscl if self._use_subpixel else self._teldef.raw_xscl * 3
         )
 
+    def detxy_to_cellxy(
+        self,
+        detxs: npt.NDArray[np.floating[Any]],
+        detys: npt.NDArray[np.floating[Any]],
+    ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+        """Convert from (DETX, DETY) to (CELLX, CELLY).
+
+        CELLX and CELLY count how many mask cells you are along the
+        respective axes from the lower left corner of the mask.
+
+        Arguments:
+            - detxs: Numpy array of DETX values.
+            - detys: Numpy array of DETY values.
+        """
+        detx_low, dety_low = self.mask_envelope[0]
+        cellxs = ((detxs - detx_low) * (1 / self.mask_cell_size_array[0])).astype(
+            np.float64
+        )
+        cellys = ((detys - dety_low) * (1 / self.mask_cell_size_array[1])).astype(
+            np.float64
+        )
+        return cellxs, cellys
+
+    def detxy_to_pixxy(
+        self,
+        detxs: npt.NDArray[np.floating[Any]],
+        detys: npt.NDArray[np.floating[Any]],
+    ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
+        """Convert from (DETX, DETY) to (PIXX, PIXY).
+
+        PIXX and PIXY count how many [sub]pixels you are along the
+        respective axes from the center of the lower-left FPA envelope
+        [sub]pixel. Centered on the [sub]pixels.
+
+        Arguments:
+            - detxs: Numpy array of DETX values.
+            - detys: Numpy array of DETY values.
+        """
+        detx_low, dety_low = self.fpa_envelope[0]
+        pixxs = ((detxs - detx_low) * (1 / self.detx_pix_size)).astype(np.float64)
+        pixys = ((detys - dety_low) * (1 / self.dety_pix_size)).astype(np.float64)
+        return pixxs, pixys
+
     def pixxy_to_detxy(
         self,
         pixxs: npt.NDArray[np.floating[Any]],
         pixys: npt.NDArray[np.floating[Any]],
-    ) -> tuple[np.float64, np.float64]:
+    ) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
         """Convert from (PIXX, PIXY) to (DETX, DETY).
 
         Arguments:
@@ -209,23 +281,3 @@ class BCInstrument:
         detxs = pixxs * self.detx_pix_size + detx_low
         detys = pixys * self.dety_pix_size + dety_low
         return detxs, detys
-
-    def detxy_to_pixxy(
-        self,
-        detxs: npt.NDArray[np.floating[Any]],
-        detys: npt.NDArray[np.floating[Any]],
-    ) -> tuple[np.float64, np.float64]:
-        """Convert from (DETX, DETY) to (PIXX, PIXY).
-
-        PIXX and PIXY count how many [sub]pixels you are along the
-        respective axes from the center of the lower-left FPA
-        [sub]pixel.
-
-        Arguments:
-            - detxs: Numpy array of DETX values.
-            - detys: Numpy array of DETY values.
-        """
-        detx_low, dety_low = self.fpa_envelope[0]
-        pixxs = ((detxs - detx_low) * (1 / self.detx_pix_size)).astype(np.float64)
-        pixys = ((detys - dety_low) * (1 / self.dety_pix_size)).astype(np.float64)
-        return pixxs, pixys
